@@ -6,7 +6,7 @@ Public Module ModDownload
     Public Const McDownloadLoginRequiredMessage As String = "需要登录正版账号后才能下载游戏！请在启动页选择【正版】并登录，然后再试。"
     Public ReadOnly Property CanDownloadMc As Boolean
         Get
-            Return HasDeveloperKey OrElse Settings.Get(Of Boolean)("HintBuy")
+            Return True
         End Get
     End Property
 
