@@ -86,7 +86,7 @@ Public Class PageOtherTest
                 Else
                     Dim FreedMb As Double = Proc.ExitCode / 1024.0
                     Logger.Info($"[内存优化] 提权清理完成，释放约 {FreedMb:F0} MB")
-                    If ShowHint Then Hint($"内存优化完成！释放约 {FreedMb:F0} MB", HintType.Finish)
+                    If ShowHint Then Hint($"内存优化完成！释放约 {FreedMb:F0} MB", HintType.Green)
                 End If
             End Using
         Catch ex As System.ComponentModel.Win32Exception When ex.NativeErrorCode = 1223
@@ -135,7 +135,7 @@ Public Class PageOtherTest
             Dim ModeText As String = If(PurgedStandby, "工作集 + 备用内存", "进程工作集（非管理员模式）")
             Logger.Info($"[内存优化] 完成（{ModeText}，已修剪 {TrimmedCount} 个进程，释放约 {FreedMb:F0} MB）")
             If ShowHint Then
-                Hint($"内存优化完成！释放约 {FreedMb:F0} MB（{ModeText}）", HintType.Finish)
+                Hint($"内存优化完成！释放约 {FreedMb:F0} MB（{ModeText}）", HintType.Green)
             End If
         Catch ex As Exception
             Logger.Warn(ex, "[内存优化] 执行失败")
