@@ -51,10 +51,29 @@ jobs:
 
 
     - name: Replace
+      env:
+        PCL_SECRET_CLIENT_ID: ${{ secrets.CLIENT_ID }}
+        PCL_SECRET_CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
       run: |
-        (gc "Plain Craft Launcher 2\Modules\ModSecret.vb") -replace 'Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "")', 'Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "${{ secrets.CLIENT_ID }}")' | Out-File "Plain Craft Launcher 2\Modules\ModSecret.vb"
-        (gc "Plain Craft Launcher 2\Modules\ModSecret.vb") -replace 'Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "")', 'Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "${{ secrets.CURSEFORGE_API_KEY }}")' | Out-File "Plain Craft Launcher 2\Modules\ModSecret.vb"
-        (gc "Plain Craft Launcher 2\Modules\Base\ModBase.vb") -replace 'Public Const CommitHash As String = ""', 'Public Const CommitHash As String = "${{ github.sha }}"' | Out-File "Plain Craft Launcher 2\Modules\Base\ModBase.vb"
+        $utf8 = New-Object System.Text.UTF8Encoding($true)
+        $secretFile = "Plain Craft Launcher 2\Modules\ModSecret.vb"
+        $content = [System.IO.File]::ReadAllText($secretFile, [System.Text.Encoding]::UTF8)
+        $msOld = 'Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "")'
+        $msNew = 'Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "' + $env:PCL_SECRET_CLIENT_ID.Replace('"', '""') + '")'
+        $cfOld = 'Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "")'
+        $cfNew = 'Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "' + $env:PCL_SECRET_CURSEFORGE_KEY.Replace('"', '""') + '")'
+        $msReplaced = $content.Contains($msOld)
+        $cfReplaced = $content.Contains($cfOld)
+        if ($msReplaced -and $env:PCL_SECRET_CLIENT_ID) { $content = $content.Replace($msOld, $msNew) }
+        if ($cfReplaced -and $env:PCL_SECRET_CURSEFORGE_KEY) { $content = $content.Replace($cfOld, $cfNew) }
+        Write-Host "CLIENT_ID pattern matched: $msReplaced (secret set: $([bool]$env:PCL_SECRET_CLIENT_ID))"
+        Write-Host "CURSEFORGE_API_KEY pattern matched: $cfReplaced (secret set: $([bool]$env:PCL_SECRET_CURSEFORGE_KEY))"
+        [System.IO.File]::WriteAllText($secretFile, $content, $utf8)
+
+        $baseFile = "Plain Craft Launcher 2\Modules\Base\ModBase.vb"
+        $baseContent = [System.IO.File]::ReadAllText($baseFile, [System.Text.Encoding]::UTF8)
+        $baseContent = $baseContent.Replace('Public Const CommitHash As String = ""', 'Public Const CommitHash As String = "${{ github.sha }}"')
+        [System.IO.File]::WriteAllText($baseFile, $baseContent, $utf8)
         
     - name: Restore NuGet Packages
       run: dotnet restore PCLCS\PCLCS.csproj
